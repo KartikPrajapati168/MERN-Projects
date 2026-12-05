@@ -516,7 +516,7 @@ const LandingPage = () => {
     setFormMessage('');
 
     try {
-      const res = await fetch('https://waste-exchange-api.onrender.com', {
+      const res = await fetch('https://wasteexchange-backend.onrender.com', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(contactForm),
