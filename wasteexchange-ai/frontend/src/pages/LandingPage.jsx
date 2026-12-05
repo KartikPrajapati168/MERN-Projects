@@ -227,19 +227,15 @@ const classifyWaste = (text) => {
   const lowerText = text.toLowerCase();
 
   const results = Object.entries(WASTE_KB).map(([category, data]) => {
-    // Build doc vector from keywords + all sub keywords
     const docTokens = [...data.keywords];
     Object.values(data.subKeywords || {}).forEach((arr) => docTokens.push(...arr));
     const docTF = termFreq(docTokens);
 
-    // Cosine similarity (TF-based)
     const textSim = cosineSim(queryTF, docTF);
 
-    // Keyword-hit score (rule-based boost)
     const hitKeywords = data.keywords.filter((k) => lowerText.includes(k));
     const keywordScore = Math.min(1, hitKeywords.length / 3);
 
-    // Subtype detection
     const detectedSubtypes = [];
     Object.entries(data.subKeywords || {}).forEach(([sub, kws]) => {
       const hits = kws.filter((k) => lowerText.includes(k));
@@ -247,7 +243,6 @@ const classifyWaste = (text) => {
     });
     detectedSubtypes.sort((a, b) => b.count - a.count);
 
-    // Composite score
     const composite = textSim * 0.55 + keywordScore * 0.45;
 
     return {
@@ -270,7 +265,6 @@ const classifyWaste = (text) => {
   const sum = results.reduce((s, r) => s + r.composite, 0);
   const confidence = sum > 0 ? Math.round((top.composite / sum) * 100) : 0;
 
-  // Filter meaningful alternatives
   const alternatives = results.slice(1, 4).filter((r) => r.composite > 8);
 
   return {
@@ -296,13 +290,11 @@ const LandingPage = () => {
     const user = JSON.parse(localStorage.getItem('currentUser'));
 
     if (token && user) {
-      // ✅ Admin → admin dashboard
       if (user.role === 'admin') {
         navigate('/admin', { replace: true });
         return;
       }
 
-      // ✅ Generator
       if (user.role === 'generator') {
         if (user.isCompanyVerified) {
           navigate('/generator', { replace: true });
@@ -314,7 +306,6 @@ const LandingPage = () => {
         return;
       }
 
-      // ✅ Buyer
       if (user.role === 'buyer') {
         if (user.isCompanyVerified) {
           navigate('/buyer', { replace: true });
@@ -460,7 +451,6 @@ const LandingPage = () => {
     setAiLoading(true);
     setAiResult(null);
 
-    // Simulate brief "thinking" latency for UX (feels like real AI)
     setTimeout(() => {
       try {
         const result = classifyWaste(aiWasteDesc);
@@ -516,7 +506,7 @@ const LandingPage = () => {
     setFormMessage('');
 
     try {
-      const res = await fetch('https://wasteexchange-backend.onrender.com', {
+      const res = await fetch('https://wasteexchange-backend.onrender.com/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(contactForm),
@@ -527,7 +517,6 @@ const LandingPage = () => {
       if (res.ok && data.success) {
         setFormMessage(data.msg || 'Thank you! We will get back to you within 24 hours.');
         setContactForm({ fullName: '', email: '', phone: '', subject: '', message: '' });
-        // Auto-hide success message after 6 seconds
         setTimeout(() => setFormMessage(''), 6000);
       } else {
         setFormErrors({ general: data.msg || 'Failed to send message. Please try again.' });
@@ -539,17 +528,6 @@ const LandingPage = () => {
       setFormSubmitting(false);
     }
   };
-
-  {
-    formMessage && (
-      <div className="form-status form-status-success">{formMessage}</div>
-    )
-  }
-  {
-    formErrors.general && (
-      <div className="form-status form-status-error">{formErrors.general}</div>
-    )
-  }
 
   const EXAMPLE_PROMPTS = [
     'Mixed PET bottles from a bottling plant, roughly 2 tonnes',
@@ -610,9 +588,8 @@ const LandingPage = () => {
               Connect waste generators with verified buyers using AI-powered material classification and intelligent matchmaking.
             </p>
 
+            {/* Search bar removed - only AI Classifier button kept */}
             <div className="hero-search-bar">
-              <input type="text" className="hero-search-input" placeholder="Search for materials, buyers, or sellers..." />
-              <button className="hero-search-btn">Search</button>
               <button className="hero-ai-btn" onClick={() => setModalOpen(true)}>AI Waste Classifier</button>
             </div>
 
@@ -853,6 +830,9 @@ const LandingPage = () => {
               {formMessage && (
                 <div className="form-status form-status-success">{formMessage}</div>
               )}
+              {formErrors.general && (
+                <div className="form-status form-status-error">{formErrors.general}</div>
+              )}
 
               <input
                 type="text"
@@ -997,7 +977,6 @@ const LandingPage = () => {
               </p>
             </div>
 
-            {/* Input Section */}
             <div className="ai-modal-input-section">
               <label className="ai-input-label">
                 <i className="fas fa-pen"></i> Describe your material
@@ -1015,7 +994,6 @@ const LandingPage = () => {
                 <span className="ai-char-count">{aiWasteDesc.length}/500</span>
               </div>
 
-              {/* Example chips */}
               {!aiResult && !aiLoading && (
                 <div className="ai-examples">
                   <span className="ai-examples-label">Try an example:</span>
@@ -1055,10 +1033,8 @@ const LandingPage = () => {
               )}
             </div>
 
-            {/* Results */}
             {aiResult && (
               <div className="ai-results">
-                {/* Top match */}
                 <div className="ai-top-match" style={{ borderColor: aiResult.top.color }}>
                   <div className="ai-top-match-header">
                     <div className="ai-top-match-icon" style={{ background: aiResult.top.color + '22', color: aiResult.top.color }}>
@@ -1077,7 +1053,6 @@ const LandingPage = () => {
                     </div>
                   </div>
 
-                  {/* Score breakdown */}
                   <div className="ai-score-breakdown">
                     <div className="ai-score-row">
                       <span className="ai-score-label">📐 Text Similarity (TF-IDF)</span>
@@ -1095,7 +1070,6 @@ const LandingPage = () => {
                     </div>
                   </div>
 
-                  {/* Detected subtypes */}
                   {aiResult.top.detectedSubtypes.length > 0 && (
                     <div className="ai-detected-subtypes">
                       <span className="ai-detected-label">
@@ -1111,7 +1085,6 @@ const LandingPage = () => {
                     </div>
                   )}
 
-                  {/* Suggested subtypes */}
                   {aiResult.top.detectedSubtypes.length === 0 && (
                     <div className="ai-detected-subtypes">
                       <span className="ai-detected-label">
@@ -1125,7 +1098,6 @@ const LandingPage = () => {
                     </div>
                   )}
 
-                  {/* Matched keywords */}
                   {aiResult.top.hitKeywords.length > 0 && (
                     <div className="ai-keywords-matched">
                       <i className="fas fa-check-circle"></i>
@@ -1135,7 +1107,6 @@ const LandingPage = () => {
                   )}
                 </div>
 
-                {/* Alternatives */}
                 {aiResult.alternatives.length > 0 && (
                   <div className="ai-alternatives">
                     <h5 className="ai-alt-title">
@@ -1160,7 +1131,6 @@ const LandingPage = () => {
                   </div>
                 )}
 
-                {/* CTA */}
                 <div className="ai-result-cta">
                   <button
                     className="ai-btn-secondary"
@@ -1415,7 +1385,6 @@ const LandingPage = () => {
           animation: aiSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        /* Top Match Card */
         .ai-top-match {
           background: rgba(255, 255, 255, 0.03);
           border: 1.5px solid;
@@ -1494,7 +1463,6 @@ const LandingPage = () => {
           margin-top: 3px;
         }
 
-        /* Score Breakdown */
         .ai-score-breakdown {
           display: flex;
           flex-direction: column;
@@ -1534,7 +1502,6 @@ const LandingPage = () => {
           font-variant-numeric: tabular-nums;
         }
 
-        /* Subtypes */
         .ai-detected-subtypes {
           display: flex;
           flex-direction: column;
@@ -1565,7 +1532,6 @@ const LandingPage = () => {
           color: #d1d5db;
         }
 
-        /* Matched keywords */
         .ai-keywords-matched {
           font-size: 0.72rem;
           color: #22c55e;
@@ -1579,7 +1545,6 @@ const LandingPage = () => {
           line-height: 1.4;
         }
 
-        /* Alternatives */
         .ai-alternatives { margin-top: 18px; }
         .ai-alt-title {
           font-size: 0.78rem;
@@ -1640,7 +1605,6 @@ const LandingPage = () => {
           font-variant-numeric: tabular-nums;
         }
 
-        /* CTA */
         .ai-result-cta {
           display: flex;
           gap: 10px;
@@ -1681,7 +1645,6 @@ const LandingPage = () => {
           border-color: rgba(255, 255, 255, 0.15);
         }
 
-        /* Disclaimer */
         .ai-disclaimer {
           margin-top: 14px;
           padding: 10px 12px;
@@ -1696,7 +1659,6 @@ const LandingPage = () => {
         }
         .ai-disclaimer i { flex-shrink: 0; margin-top: 2px; }
 
-        /* Responsive */
         @media (max-width: 520px) {
           .ai-modal-content { padding: 22px; border-radius: 16px; }
           .ai-modal-header h3 { font-size: 1.15rem; }
@@ -1707,24 +1669,24 @@ const LandingPage = () => {
         }
 
         .form-status-error {
-  background: rgba(239, 68, 68, 0.12);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  padding: 12px 16px;
-  border-radius: 10px;
-  font-size: 0.85rem;
-  margin-bottom: 12px;
-}
+          background: rgba(239, 68, 68, 0.12);
+          color: #f87171;
+          border: 1px solid rgba(239, 68, 68, 0.3);
+          padding: 12px 16px;
+          border-radius: 10px;
+          font-size: 0.85rem;
+          margin-bottom: 12px;
+        }
 
-.form-status-success {
-  background: rgba(34, 197, 94, 0.12);
-  color: #34d399;
-  border: 1px solid rgba(34, 197, 94, 0.3);
-  padding: 12px 16px;
-  border-radius: 10px;
-  font-size: 0.85rem;
-  margin-bottom: 12px;
-}
+        .form-status-success {
+          background: rgba(34, 197, 94, 0.12);
+          color: #34d399;
+          border: 1px solid rgba(34, 197, 94, 0.3);
+          padding: 12px 16px;
+          border-radius: 10px;
+          font-size: 0.85rem;
+          margin-bottom: 12px;
+        }
       `}</style>
     </div>
   );
