@@ -39,7 +39,6 @@ const WASTE_KB = {
     },
     avgPrice: '₹18–45 / kg',
   },
-
   'Metal Scrap': {
     icon: '⚙️',
     color: '#f59e0b',
@@ -59,7 +58,6 @@ const WASTE_KB = {
     },
     avgPrice: '₹25–250 / kg',
   },
-
   'Textile Waste': {
     icon: '🧵',
     color: '#ec4899',
@@ -78,7 +76,6 @@ const WASTE_KB = {
     },
     avgPrice: '₹8–35 / kg',
   },
-
   'Paper Waste': {
     icon: '📄',
     color: '#22c55e',
@@ -97,7 +94,6 @@ const WASTE_KB = {
     },
     avgPrice: '₹8–22 / kg',
   },
-
   'Wood Scrap': {
     icon: '🪵',
     color: '#8b5cf6',
@@ -116,7 +112,6 @@ const WASTE_KB = {
     },
     avgPrice: '₹3–15 / kg',
   },
-
   'Glass Scrap': {
     icon: '🍾',
     color: '#06b6d4',
@@ -134,7 +129,6 @@ const WASTE_KB = {
     },
     avgPrice: '₹4–18 / kg',
   },
-
   'Rubber Waste': {
     icon: '🛞',
     color: '#ef4444',
@@ -150,7 +144,6 @@ const WASTE_KB = {
     },
     avgPrice: '₹5–25 / kg',
   },
-
   'E-Waste': {
     icon: '💻',
     color: '#84cc16',
@@ -169,7 +162,6 @@ const WASTE_KB = {
     },
     avgPrice: '₹15–200 / kg',
   },
-
   'Organic Waste': {
     icon: '🌱',
     color: '#10b981',
@@ -284,17 +276,16 @@ const classifyWaste = (text) => {
 const LandingPage = () => {
   const navigate = useNavigate();
 
-  // --- Centralized Redirect Logic (with admin support) ---
+  // --- Centralized Redirect Logic ---
   useEffect(() => {
     const token = localStorage.getItem('token');
-    const user = JSON.parse(localStorage.getItem('currentUser'));
+    const user = JSON.parse(localStorage.getItem('currentUser') || 'null');
 
     if (token && user) {
       if (user.role === 'admin') {
         navigate('/admin', { replace: true });
         return;
       }
-
       if (user.role === 'generator') {
         if (user.isCompanyVerified) {
           navigate('/generator', { replace: true });
@@ -305,7 +296,6 @@ const LandingPage = () => {
         }
         return;
       }
-
       if (user.role === 'buyer') {
         if (user.isCompanyVerified) {
           navigate('/buyer', { replace: true });
@@ -504,6 +494,7 @@ const LandingPage = () => {
 
     setFormSubmitting(true);
     setFormMessage('');
+    setFormErrors({});
 
     try {
       const res = await fetch('https://wasteexchange-backend.onrender.com/api/contact', {
@@ -512,7 +503,7 @@ const LandingPage = () => {
         body: JSON.stringify(contactForm),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.success) {
         setFormMessage(data.msg || 'Thank you! We will get back to you within 24 hours.');
@@ -523,7 +514,7 @@ const LandingPage = () => {
       }
     } catch (err) {
       console.error('Contact form error:', err);
-      setFormErrors({ general: 'Cannot connect to server. Please try again.' });
+      setFormErrors({ general: 'Cannot connect to server. Please try again later.' });
     } finally {
       setFormSubmitting(false);
     }
@@ -588,19 +579,28 @@ const LandingPage = () => {
               Connect waste generators with verified buyers using AI-powered material classification and intelligent matchmaking.
             </p>
 
-            {/* Search bar removed - only AI Classifier button kept */}
-            <div className="hero-search-bar">
-              <button className="hero-ai-btn" onClick={() => setModalOpen(true)}>AI Waste Classifier</button>
+            {/* Search bar completely removed - only AI Classifier button */}
+            <div className="hero-search-bar" style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+              <button className="hero-ai-btn" onClick={() => setModalOpen(true)}>
+                AI Waste Classifier
+              </button>
             </div>
 
-            <Link to="/signup"><button className="hero-button">Get Started →</button></Link>
+            <Link to="/signup">
+              <button className="hero-button">Get Started →</button>
+            </Link>
           </div>
           <div className="hero-right">
             <div className="templates-grid">
               {categories.map((cat) => (
                 <div key={cat.id} className="template-card" id={cat.title.toLowerCase().replace(/\s+/g, '-')}>
                   <div className="template-image"><img src={cat.image} alt={cat.title} /></div>
-                  <div className="template-info"><h4>{cat.title}</h4><div className="template-tags">{cat.tags.map((t, i) => <span key={i} className="tech-tag">{t}</span>)}</div></div>
+                  <div className="template-info">
+                    <h4>{cat.title}</h4>
+                    <div className="template-tags">
+                      {cat.tags.map((t, i) => <span key={i} className="tech-tag">{t}</span>)}
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1161,7 +1161,6 @@ const LandingPage = () => {
 
       {/* ---------- Scoped CSS for the AI modal ---------- */}
       <style>{`
-        /* ========== AI MODAL BASE ========== */
         .ai-modal-overlay {
           position: fixed; inset: 0;
           background: rgba(0, 0, 0, 0.78);
@@ -1211,7 +1210,6 @@ const LandingPage = () => {
         }
         .ai-modal-close:hover { color: #e5e7eb; }
 
-        /* ========== HEADER ========== */
         .ai-modal-header { margin-bottom: 20px; }
 
         .ai-modal-badge {
@@ -1246,7 +1244,6 @@ const LandingPage = () => {
         }
         .ai-modal-subtitle strong { color: #a78bfa; }
 
-        /* ========== INPUT ========== */
         .ai-modal-input-section { margin-bottom: 20px; }
 
         .ai-input-label {
@@ -1286,7 +1283,6 @@ const LandingPage = () => {
         }
         .ai-char-count { font-size: 0.68rem; color: #6b7280; }
 
-        /* ========== EXAMPLES ========== */
         .ai-examples { margin-top: 12px; }
         .ai-examples-label {
           display: block;
@@ -1323,7 +1319,6 @@ const LandingPage = () => {
           transform: translateY(-1px);
         }
 
-        /* ========== CLASSIFY BUTTON ========== */
         .ai-classify-btn {
           width: 100%;
           margin-top: 16px;
@@ -1362,7 +1357,6 @@ const LandingPage = () => {
         }
         @keyframes aiSpin { to { transform: rotate(360deg); } }
 
-        /* ========== ERROR ========== */
         .ai-error {
           margin-top: 12px;
           padding: 11px 14px;
@@ -1377,7 +1371,6 @@ const LandingPage = () => {
           animation: aiSlideUp 0.3s ease;
         }
 
-        /* ========== RESULTS ========== */
         .ai-results {
           margin-top: 22px;
           padding-top: 22px;
