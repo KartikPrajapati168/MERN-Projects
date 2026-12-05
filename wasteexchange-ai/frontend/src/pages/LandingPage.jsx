@@ -585,10 +585,7 @@ const LandingPage = () => {
                 AI Waste Classifier
               </button>
             </div>
-
-            <Link to="/signup">
-              <button className="hero-button">Get Started →</button>
-            </Link>
+            
           </div>
           <div className="hero-right">
             <div className="templates-grid">
